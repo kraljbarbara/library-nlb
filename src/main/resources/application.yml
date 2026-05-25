@@ -1,0 +1,42 @@
+quarkus:
+  application:
+    name: library
+    version: 1.0.0
+
+  http:
+    port: 8080
+    non-application-root-path: /q
+
+  hibernate-orm:
+    database:
+      generation: drop-and-create
+    dialect: org.hibernate.dialect.H2Dialect
+    log:
+      sql: false
+
+  datasource:
+    db-kind: h2
+    jdbc:
+      url: jdbc:h2:mem:library;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+
+  smallrye-openapi:
+    info-title: Library Management API
+    info-version: 1.0.0
+    info-description: REST API for managing a small library
+    store-schema-directory: src/main/resources/openapi
+
+"%postgres":
+  quarkus:
+    hibernate-orm:
+      database:
+        generation: drop-and-create
+      dialect: org.hibernate.dialect.PostgreSQLDialect
+
+    datasource:
+      db-kind: postgresql
+      jdbc:
+        url: jdbc:postgresql://localhost:5432/library
+      username: library
+      password: library

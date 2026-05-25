@@ -1,0 +1,54 @@
+### Create a book
+POST http://localhost:8080/api/books
+Content-Type: application/json
+
+{
+  "title": "Povest o ptičarju",
+  "author": "Janko Moder",
+  "isbn": "978-961-00-0001-2",
+  "publicationYear": 2020,
+  "totalCopies": 3
+}
+
+### List books (paginated)
+GET http://localhost:8080/api/books?page=0&size=10
+
+### Get book by ID
+GET http://localhost:8080/api/books/1
+
+### Update book
+PUT http://localhost:8080/api/books/1
+Content-Type: application/json
+
+{
+  "title": "Prestopna leta",
+  "author": "Suzana Tratnik",
+  "isbn": "978-961-241-958-5",
+  "publicationYear": 2016,
+  "totalCopies": 5
+}
+
+### Delete book
+DELETE http://localhost:8080/api/books/1
+
+### Search by author
+GET http://localhost:8080/api/books/search?author=Tratnik
+
+### Search by title
+GET http://localhost:8080/api/books/search?title=Prestopna
+
+### Borrow a book
+POST http://localhost:8080/api/loans
+Content-Type: application/json
+
+{
+  "bookId": 1,
+  "memberId": 1
+}
+
+### Return a book
+POST http://localhost:8080/api/loans/1/return
+Content-Type: application/json
+
+### List active loans for member
+GET http://localhost:8080/api/loans?memberId=1

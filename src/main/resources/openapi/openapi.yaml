@@ -1,0 +1,346 @@
+---
+openapi: 3.1.0
+tags:
+- name: Books
+  description: Book CRUD and search operations
+- name: Loans
+  description: Borrowing and returning books
+components:
+  schemas:
+    BookRequest:
+      type: object
+      required:
+      - title
+      - author
+      - isbn
+      - publicationYear
+      - totalCopies
+      properties:
+        title:
+          type: string
+          pattern: \S
+        author:
+          type: string
+          pattern: \S
+        isbn:
+          type: string
+          pattern: \S
+        publicationYear:
+          type: integer
+          format: int32
+        totalCopies:
+          type: integer
+          format: int32
+          minimum: 1
+    BookResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        author:
+          type: string
+        isbn:
+          type: string
+        publicationYear:
+          type: integer
+          format: int32
+        totalCopies:
+          type: integer
+          format: int32
+        availableCopies:
+          type: integer
+          format: int32
+    LoanRequest:
+      type: object
+      required:
+      - bookId
+      - memberId
+      properties:
+        bookId:
+          type: integer
+          format: int64
+        memberId:
+          type: integer
+          format: int64
+    LoanResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        bookId:
+          type: integer
+          format: int64
+        bookTitle:
+          type: string
+        memberId:
+          type: integer
+          format: int64
+        memberName:
+          type: string
+        loanDate:
+          $ref: "#/components/schemas/LocalDate"
+        dueDate:
+          $ref: "#/components/schemas/LocalDate"
+        returnedDate:
+          $ref: "#/components/schemas/LocalDate"
+    LocalDate:
+      type: string
+      format: date
+      examples:
+      - 2022-03-10
+    PageResponseBookResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+paths:
+  /api/books:
+    get:
+      summary: List books
+      description: Returns a paginated list of all books in the library.
+      tags:
+      - Books
+      parameters:
+      - description: Page number (0-based)
+        name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - description: Page size
+        name: size
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: Paginated book list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseBookResponse"
+    post:
+      summary: Create a new book
+      description: Adds a book to the library. ISBN must be unique and valid (ISBN-10
+        or ISBN-13). Available copies are initialized to totalCopies.
+      tags:
+      - Books
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookRequest"
+        required: true
+      responses:
+        "201":
+          description: Book created
+        "400":
+          description: Validation error (missing/invalid fields)
+        "409":
+          description: Duplicate ISBN
+  /api/books/search:
+    get:
+      summary: Search books
+      description: Search books by author and/or title. Both parameters are optional
+        and use case-insensitive partial matching. Returns all books if no parameters
+        are provided.
+      tags:
+      - Books
+      parameters:
+      - description: "Author name (partial, case-insensitive)"
+        name: author
+        in: query
+        schema:
+          type: string
+      - description: "Book title (partial, case-insensitive)"
+        name: title
+        in: query
+        schema:
+          type: string
+      responses:
+        "200":
+          description: List of matching books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookResponse"
+  /api/books/{id}:
+    put:
+      summary: Update a book
+      description: Updates book details. Cannot reduce totalCopies below the number
+        of currently borrowed copies.
+      tags:
+      - Books
+      parameters:
+      - description: Book ID
+        name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookRequest"
+        required: true
+      responses:
+        "200":
+          description: Book updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookResponse"
+        "400":
+          description: Validation error
+        "404":
+          description: Book not found
+        "409":
+          description: Duplicate ISBN or invalid totalCopies
+    get:
+      summary: Get book by ID
+      tags:
+      - Books
+      parameters:
+      - description: Book ID
+        name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: Book found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookResponse"
+        "404":
+          description: Book not found
+    delete:
+      summary: Delete a book
+      description: Deletes a book only if it has no active loans.
+      tags:
+      - Books
+      parameters:
+      - description: Book ID
+        name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: Book deleted
+        "404":
+          description: Book not found
+        "409":
+          description: Book has active loans
+  /api/loans:
+    get:
+      summary: List active loans for a member
+      description: Returns all loans for the given member that have not yet been returned.
+      tags:
+      - Loans
+      parameters:
+      - description: Member ID
+        required: true
+        name: memberId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: List of active loans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoanResponse"
+        "404":
+          description: Member not found
+    post:
+      summary: Borrow a book
+      description: Creates a new loan for the given book and member. The member must
+        not have more than 3 active loans and the book must have available copies.
+        The due date is automatically set to 14 days from today.
+      tags:
+      - Loans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoanRequest"
+        required: true
+      responses:
+        "201":
+          description: Book borrowed successfully
+        "400":
+          description: Validation error (missing fields)
+        "404":
+          description: Book or member not found
+        "409":
+          description: No copies available or member has max active loans
+  /api/loans/{id}/return:
+    post:
+      summary: Return a book
+      description: Marks a loan as returned and restores the available copy count
+        for the book.
+      tags:
+      - Loans
+      parameters:
+      - description: Loan ID
+        name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: Book returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoanResponse"
+        "404":
+          description: Loan not found
+        "409":
+          description: Book already returned
+info:
+  title: Library Management API
+  version: 1.0.0
+  description: REST API for managing a small library
+servers:
+- url: http://localhost:8080
+  description: Auto generated value
+- url: http://0.0.0.0:8080
+  description: Auto generated value
